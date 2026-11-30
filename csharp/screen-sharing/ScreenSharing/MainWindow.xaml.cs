@@ -56,7 +56,7 @@ namespace ScreenSharing
             }.Build());
             browser = engine.CreateBrowser();
 
-            // The page asks to share the screen; the handler decides what.
+            // The page asks to share the screen; the handler decides what to share.
             browser.Capture.StartSessionHandler =
                 new Handler<StartSessionParameters, StartSessionResponse>(OnStartSession);
             browser.Capture.SessionStarted += OnSessionStarted;
@@ -136,7 +136,7 @@ namespace ScreenSharing
             if (e.Message == TrackEndedMessage)
             {
                 // Don't call Stop() on this session: in DotNetBrowser 4.5.0, it
-                // still reports IsActive, and Stop() on it breaks the browser.
+                // still reports IsActive, and Stop() on it disposes the browser.
                 Dispatcher.BeginInvoke(() => ClearSession());
             }
         }
@@ -163,8 +163,11 @@ namespace ScreenSharing
 
         private void StopButton_Click(object sender, RoutedEventArgs e)
         {
+            // Clear the state first, so a second click can't stop the session again.
+            ISession current = session;
+            ClearSession();
             // Stops the capture; the page's video track ends.
-            session?.Stop();
+            current?.Stop();
         }
 
         private void Window_Closed(object sender, EventArgs e)

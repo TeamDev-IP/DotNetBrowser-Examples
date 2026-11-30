@@ -42,6 +42,7 @@ namespace ScreenSharing
 
             // The page decides whether it wants audio; the app can only say no.
             audioBox.IsEnabled = parameters.AudioMode == AudioMode.Capture;
+            audioBox.IsChecked = audioBox.IsEnabled;
 
             List<SourceItem> items = new List<SourceItem>();
             foreach (Source source in parameters.Sources.Screens)
@@ -70,7 +71,7 @@ namespace ScreenSharing
             shareButton.IsEnabled = sourceList.SelectedItem != null;
         }
 
-        private void Share_Click(object sender, RoutedEventArgs e)
+        private void ShareButton_Click(object sender, RoutedEventArgs e)
         {
             if (sourceList.SelectedItem is not SourceItem item)
             {
@@ -97,7 +98,7 @@ namespace ScreenSharing
                 Name = source.Type == SourceType.Browser
                            ? $"Browser: {source.Name}"
                            : source.Name;
-                if (source.Thumbnail?.Size != null && source.Thumbnail.Size.Width > 0)
+                if (source.Thumbnail.Size.Width > 0 && source.Thumbnail.Size.Height > 0)
                 {
                     Thumbnail = source.Thumbnail.ToBitmapSource();
                 }
