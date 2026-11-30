@@ -35,9 +35,10 @@
         const audio = stream.getAudioTracks().length > 0 ? ", with audio" : "";
         status.textContent = "Sharing" + audio + ".";
 
-        // The track ends when the app stops the session or when sharing ends
-        // in another way, for example, from the Chromium notification. The
-        // app listens for this message.
+        // Workaround for DotNetBrowser 4.5.0: the app listens for this
+        // message, because the session doesn't always raise Stopped. The track
+        // ends when the app stops the session or when sharing ends in another
+        // way, for example, from the Chromium notification.
         stream.getVideoTracks()[0].addEventListener("ended", () => {
           console.log("screen-sharing:track-ended");
           video.srcObject = null;

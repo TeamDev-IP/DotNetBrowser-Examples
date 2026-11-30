@@ -53,6 +53,8 @@ namespace ScreenSharing
             {
                 items.Add(new SourceItem(source));
             }
+            // The DotNetBrowser browsers in the same profile. Here, it's only the
+            // example's own page, so sharing it shows the page inside itself.
             foreach (Source source in parameters.Sources.Browsers)
             {
                 items.Add(new SourceItem(source));

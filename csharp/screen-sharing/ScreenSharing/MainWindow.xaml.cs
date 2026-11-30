@@ -37,7 +37,8 @@ namespace ScreenSharing
 {
     /// <summary>
     ///     This example demonstrates how to handle WebRTC screen sharing requests:
-    ///     the app shows its own source picker, starts the session, and stops it.
+    ///     the app shows its own source picker, starts the session, and lets the
+    ///     user stop it.
     /// </summary>
     public partial class MainWindow : Window
     {
@@ -61,12 +62,13 @@ namespace ScreenSharing
                 new Handler<StartSessionParameters, StartSessionResponse>(OnStartSession);
             browser.Capture.SessionStarted += OnSessionStarted;
 
-            // In DotNetBrowser 4.5.0, the session doesn't raise Stopped when the
-            // user stops sharing in the Chromium notification, so the page
-            // reports the end of its video track in the console.
+            // Workaround for DotNetBrowser 4.5.0: the session doesn't raise Stopped
+            // when the user stops sharing in the Chromium notification, so the
+            // page reports the end of its video track in the console.
             browser.ConsoleMessageReceived += OnConsoleMessageReceived;
 
-            // The same applies when the user reloads the page while sharing.
+            // Workaround for DotNetBrowser 4.5.0: the session doesn't raise Stopped
+            // when the user reloads the page while sharing, either.
             browser.Navigation.NavigationFinished += OnNavigationFinished;
 
             InitializeComponent();
@@ -78,9 +80,9 @@ namespace ScreenSharing
 
         private StartSessionResponse OnStartSession(StartSessionParameters parameters)
         {
-            // Always return a response. In DotNetBrowser 4.5.0, if the handler
-            // throws, the page gets an error, and the browser doesn't call the
-            // handler again.
+            // Workaround for DotNetBrowser 4.5.0: always return a response. If
+            // the handler throws, the page gets an error, and the browser doesn't
+            // call the handler again.
             try
             {
                 // The handler is called on a background thread: show the
@@ -135,8 +137,9 @@ namespace ScreenSharing
             // only its own page.
             if (e.Message == TrackEndedMessage)
             {
-                // Don't call Stop() on this session: in DotNetBrowser 4.5.0, it
-                // still reports IsActive, and Stop() on it disposes the browser.
+                // Workaround for DotNetBrowser 4.5.0: don't call Stop() on this
+                // session. It still reports IsActive, and Stop() on it disposes
+                // the browser.
                 Dispatcher.BeginInvoke(() => ClearSession());
             }
         }
