@@ -32,7 +32,7 @@ namespace ScreenSharing
 {
     /// <summary>
     ///     A custom source picker: lists the screens, application windows, and
-    ///     browsers that the page can share, with their thumbnails.
+    ///     DotNetBrowser browsers that the page can share, with their thumbnails.
     /// </summary>
     public partial class SourcePicker : Window
     {

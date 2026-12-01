@@ -9,7 +9,8 @@ if the page asked for it, and hide the sharing notification. The application
 then shows the active session and lets the user stop it.
 
 The page only shows the captured video. A real application would send the
-stream to another peer over WebRTC, which is the same in any browser.
+stream to another peer over WebRTC. That part works as in any browser, so the
+example leaves it out.
 
 The [Media guide](https://teamdev.com/dotnetbrowser/docs/guides/gs/media/#screen-sharing)
 describes the API.

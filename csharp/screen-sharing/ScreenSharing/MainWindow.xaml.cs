@@ -111,6 +111,9 @@ namespace ScreenSharing
         private void OnSessionStarted(object sender, SessionStartedEventArgs e)
         {
             e.Session.Stopped += OnSessionStopped;
+            // In a narrow race, for example, a reload right after the start, the
+            // session can end before this callback runs. The window then shows it
+            // until the user clicks Stop sharing.
             Dispatcher.BeginInvoke(() =>
             {
                 session = e.Session;
