@@ -50,10 +50,10 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="DotNetBrowser">
-      <Version>4.2.0</Version>
+      <Version>4.5.1</Version>
     </PackageReference>
     <PackageReference Include="DotNetBrowser.WinForms">
-      <Version>4.2.0</Version>
+      <Version>4.5.1</Version>
     </PackageReference>
     <PackageReference Include="Google.Protobuf">
       <Version>3.36.2</Version>
