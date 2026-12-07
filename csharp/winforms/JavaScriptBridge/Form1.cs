@@ -65,7 +65,7 @@ namespace JavaScriptBridge.WinForms
                         </head>
                         <body>
                         <div>
-                        <button id='updateForm' type='button' onClick='updateForm(document.getElementById(""text"").value)'>&lt; Update Form</button> 
+                        <button id='updateForm' type='button' onClick='textBridge.UpdateText(document.getElementById(""text"").value)'>&lt; Update Form</button>
                         <textarea id='text' class='fill' autofocus cols='30' rows='20'>Sample text</textarea>
                         </div>
                         </body>
@@ -75,13 +75,8 @@ namespace JavaScriptBridge.WinForms
                    .Wait();
 
             IJsObject window = browser.MainFrame.ExecuteJavaScript<IJsObject>("window").Result;
-            window.Properties["updateForm"] = (Action<string>) UpdateForm;
+            window.Properties["textBridge"] = new TextBridge(richTextBox1);
             FormClosing += Form1_FormClosing;
-        }
-
-        public void UpdateForm(string value)
-        {
-            BeginInvoke((Action) (() => richTextBox1.Text = value));
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -96,4 +91,22 @@ namespace JavaScriptBridge.WinForms
             engine?.Dispose();
         }
     }
+
+    // #docfragment "TextBridge"
+    // A class that JavaScript calls. It holds the text box, not the form.
+    public class TextBridge
+    {
+        private readonly RichTextBox textBox;
+
+        public TextBridge(RichTextBox textBox)
+        {
+            this.textBox = textBox;
+        }
+
+        public void UpdateText(string text)
+        {
+            textBox.BeginInvoke((Action)(() => textBox.Text = text));
+        }
+    }
+    // #enddocfragment "TextBridge"
 }

@@ -1,4 +1,3 @@
-Imports System.Reflection
 Imports System.Text
 Imports DotNetBrowser.Browser
 Imports DotNetBrowser.Engine
@@ -23,10 +22,10 @@ Friend Class Program
                                     <script type='text/javascript'>
                                         var ShowData = function (a) 
                                         {
-                                             document.title = a.fullName 
-                                             + ' ' + a.FullYears + '. ' + a.Walk(a.Children[1])
-                                             + ' ' + a.Children[1].fullName 
-                                             + ' ' + a.Children[1].FullYears;
+                                             document.title = a.fullName
+                                             + ' ' + a.FullYears + '. ' + a.walk(a.children[1])
+                                             + ' ' + a.children[1].fullName
+                                             + ' ' + a.children[1].FullYears;
                                         };
                                     </script>
                                  </body>
@@ -39,9 +38,23 @@ Friend Class Program
                 Dim value As IJsObject =
                         browser.MainFrame.ExecuteJavaScript (Of IJsObject)("window").Result
 
+                ' #docfragment "ConvertJsNameHandler"
+                ' The handler is called for the members of every object that
+                ' the page gets, such as the dictionary in Person.Children.
                 browser.ConvertJsNameHandler =
-                    New Handler(Of ConvertJsNameParameters,ConvertJsNameResponse)(
-                        AddressOf OnConvertJsName)
+                    New Handler(Of ConvertJsNameParameters, ConvertJsNameResponse)(
+                        Function(p)
+                            If p.MemberInfo.DeclaringType IsNot GetType(Person) Then
+                                Return ConvertJsNameResponse.NoConversion
+                            End If
+
+                            If p.MemberInfo.Name = NameOf(Person.Age) Then
+                                Return ConvertJsNameResponse.ConvertTo("FullYears")
+                            End If
+
+                            Return ConvertJsNameResponse.CamelCase
+                        End Function)
+                ' #enddocfragment "ConvertJsNameHandler"
 
                 value.Invoke("ShowData", person)
 
@@ -52,19 +65,6 @@ Friend Class Program
         Console.WriteLine("Press any key to terminate...")
         Console.ReadKey()
     End Sub
-
-    Private Shared Function OnConvertJsName(arg As ConvertJsNameParameters) As ConvertJsNameResponse
-        If arg.MemberInfo.Name.Equals("FullName") Then
-            Return ConvertJsNameResponse.CamelCase
-        End If
-
-        If arg.MemberInfo.MemberType = MemberTypes.Property AndAlso
-            arg.MemberInfo.Name.Equals("Age") Then
-            Return ConvertJsNameResponse.ConvertTo("FullYears")
-        End If
-
-        Return ConvertJsNameResponse.NoConversion
-    End Function
 
     Private Class Person
         Public ReadOnly Property Age As Double

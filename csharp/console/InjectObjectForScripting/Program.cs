@@ -28,6 +28,8 @@ using DotNetBrowser.Engine;
 using DotNetBrowser.Geometry;
 using DotNetBrowser.Handlers;
 using DotNetBrowser.Js;
+using DotNetBrowser.Net;
+using DotNetBrowser.Net.Handlers;
 
 namespace InjectObjectForScripting
 {
@@ -37,30 +39,42 @@ namespace InjectObjectForScripting
     /// </summary>
     internal class Program
     {
-        private static void Main(string[] args)
+        private const string PageUrl = "https://www.example.com/";
+
+        private static void Main()
         {
-            using (IEngine engine = EngineFactory.Create())
+            EngineOptions.Builder builder = new EngineOptions.Builder();
+            // Serve the page of this example from memory, so that the address
+            // check in InjectJsHandler passes.
+            builder.Schemes.Add(Scheme.Https,
+                                new Handler<InterceptRequestParameters,
+                                    InterceptRequestResponse>(ServePage));
+
+            using (IEngine engine = EngineFactory.Create(builder.Build()))
             {
                 using (IBrowser browser = engine.CreateBrowser())
                 {
                     browser.Size = new Size(700, 500);
-                    browser.InjectJsHandler =
-                        new Handler<InjectJsParameters>(InjectObjectForScripting);
 
-                    byte[] htmlBytes = Encoding.UTF8.GetBytes(@"<html>
-                                     <body>
-                                        <script type='text/javascript'>
-                                            var SetTitle = function () 
-                                            {
-                                                 document.title = window.external.GetTitle();
-                                            };
-                                        </script>
-                                     </body>
-                                   </html>");
+                    // #docfragment "InjectObjectForScripting"
+                    // ObjectForScripting is your class with the methods that the page calls.
+                    browser.InjectJsHandler = new Handler<InjectJsParameters>(args =>
+                    {
+                        // Inject the object only into the main frame of your own site.
+                        // The trailing slash makes this match the exact scheme, host, and port.
+                        if (!args.Frame.IsMain
+                            || !args.Frame.Browser.Url.StartsWith("https://www.example.com/",
+                                                                  StringComparison.Ordinal))
+                        {
+                            return;
+                        }
 
-                    browser.Navigation
-                           .LoadUrl($"data:text/html;base64,{Convert.ToBase64String(htmlBytes)}")
-                           .Wait();
+                        IJsObject window = args.Frame.ExecuteJavaScript<IJsObject>("window").Result;
+                        window.Properties["external"] = new ObjectForScripting();
+                    });
+                    // #enddocfragment "InjectObjectForScripting"
+
+                    browser.Navigation.LoadUrl(PageUrl).Wait();
 
                     browser.MainFrame
                            .ExecuteJavaScript<IJsObject>("window.SetTitle();")
@@ -74,24 +88,36 @@ namespace InjectObjectForScripting
             Console.ReadKey();
         }
 
-        private static void InjectObjectForScripting(InjectJsParameters p)
+        private static InterceptRequestResponse ServePage(InterceptRequestParameters p)
         {
-            IJsObject window = p.Frame.ExecuteJavaScript<IJsObject>("window").Result;
-            window.Properties["external"] = ObjectForScripting.Instance;
+            if (p.UrlRequest.Url != PageUrl)
+            {
+                return InterceptRequestResponse.Proceed();
+            }
+
+            byte[] htmlBytes = Encoding.UTF8.GetBytes(@"<html>
+                                     <body>
+                                        <script type='text/javascript'>
+                                            var SetTitle = function ()
+                                            {
+                                                 document.title = window.external.GetTitle();
+                                            };
+                                        </script>
+                                     </body>
+                                   </html>");
+
+            UrlRequestJobOptions options = new UrlRequestJobOptions
+            {
+                Headers = { new HttpHeader("Content-Type", "text/html") }
+            };
+            UrlRequestJob job = p.Network.CreateUrlRequestJob(p.UrlRequest, options);
+            job.Write(htmlBytes);
+            job.Complete();
+            return InterceptRequestResponse.Intercept(job);
         }
 
         public sealed class ObjectForScripting
         {
-            public static ObjectForScripting Instance { get; } = new ObjectForScripting();
-
-            static ObjectForScripting()
-            {
-            }
-
-            private ObjectForScripting()
-            {
-            }
-
             public string GetTitle() => "Document title from .NET";
         }
     }
