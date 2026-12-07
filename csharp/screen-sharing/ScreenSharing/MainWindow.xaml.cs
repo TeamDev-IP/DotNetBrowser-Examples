@@ -31,7 +31,6 @@ using DotNetBrowser.Capture.Events;
 using DotNetBrowser.Capture.Handlers;
 using DotNetBrowser.Engine;
 using DotNetBrowser.Handlers;
-using DotNetBrowser.Navigation.Events;
 
 namespace ScreenSharing
 {
@@ -42,9 +41,6 @@ namespace ScreenSharing
     /// </summary>
     public partial class MainWindow : Window
     {
-        // Must match the message in share.html.
-        private const string TrackEndedMessage = "screen-sharing:track-ended";
-
         private readonly IEngine engine;
         private readonly IBrowser browser;
         private ISession session;
@@ -62,15 +58,6 @@ namespace ScreenSharing
                 new Handler<StartSessionParameters, StartSessionResponse>(OnStartSession);
             browser.Capture.SessionStarted += OnSessionStarted;
 
-            // Workaround for DotNetBrowser 4.5.0: the session doesn't raise Stopped
-            // when the user stops sharing in the Chromium notification, so the
-            // page reports the end of its video track in the console.
-            browser.ConsoleMessageReceived += OnConsoleMessageReceived;
-
-            // Workaround for DotNetBrowser 4.5.0: the session doesn't raise Stopped
-            // when the user reloads the page while sharing, either.
-            browser.Navigation.NavigationFinished += OnNavigationFinished;
-
             InitializeComponent();
             browserView.InitializeFrom(browser);
 
@@ -80,9 +67,8 @@ namespace ScreenSharing
 
         private StartSessionResponse OnStartSession(StartSessionParameters parameters)
         {
-            // Workaround for DotNetBrowser 4.5.0: always return a response. If
-            // the handler throws, the page gets an error, and the browser doesn't
-            // call the handler again.
+            // If showing the picker fails, log the error and cancel the request.
+            // An exception thrown from the handler cancels the request too.
             try
             {
                 // The handler is called on a background thread: show the
@@ -112,8 +98,8 @@ namespace ScreenSharing
         {
             e.Session.Stopped += OnSessionStopped;
             // In a narrow race, for example, a reload right after the start, the
-            // session can end before this callback runs. The window then shows it
-            // until the user clicks Stop sharing.
+            // session can end before this callback runs. The window then shows it,
+            // and cancels later requests, until the user clicks Stop sharing.
             Dispatcher.BeginInvoke(() =>
             {
                 session = e.Session;
@@ -131,29 +117,6 @@ namespace ScreenSharing
                     ClearSession();
                 }
             });
-        }
-
-        private void OnConsoleMessageReceived(object sender,
-                                              ConsoleMessageReceivedEventArgs e)
-        {
-            // Any script in the page can write this message. The example loads
-            // only its own page.
-            if (e.Message == TrackEndedMessage)
-            {
-                // Workaround for DotNetBrowser 4.5.0: don't call Stop() on this
-                // session. It still reports IsActive, and Stop() on it disposes
-                // the browser.
-                Dispatcher.BeginInvoke(() => ClearSession());
-            }
-        }
-
-        private void OnNavigationFinished(object sender, NavigationFinishedEventArgs e)
-        {
-            // A new document in the main frame ends the capture.
-            if (e.HasCommitted && !e.IsSameDocument && e.Frame.IsMain)
-            {
-                Dispatcher.BeginInvoke(() => ClearSession());
-            }
         }
 
         private void ClearSession()

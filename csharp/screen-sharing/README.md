@@ -27,8 +27,7 @@ describes the API.
   `getDisplayMedia()` and shows the stream in a `<video>` element.
 - `ScreenSharing/MainWindow.xaml.cs` handles the request in
   `ICapture.StartSessionHandler`, listens to `ICapture.SessionStarted` and
-  `ISession.Stopped`, and stops the session with `ISession.Stop()`. It also
-  works around the [known issues of DotNetBrowser 4.5.0](#known-issues-in-dotnetbrowser-450).
+  `ISession.Stopped`, and stops the session with `ISession.Stop()`.
 - `ScreenSharing/SourcePicker.xaml.cs` lists the sources from
   `StartSessionParameters.Sources` with their thumbnails and builds the
   `StartSessionResponse`.
@@ -57,18 +56,3 @@ example shares one source at a time.
 To share audio, select **With audio** in the page before you click
 **Share screen**. Otherwise, **Share audio** in the picker is unavailable,
 because the page didn't ask for audio.
-
-## Known issues in DotNetBrowser 4.5.0
-
-The example works around these issues. Each workaround in the code starts with
-`Workaround for DotNetBrowser 4.5.0:`.
-
-- When the user stops sharing in the Chromium notification or reloads the
-  page, the session doesn't raise `ISession.Stopped`. The page reports the end
-  of its video track in a console message, and the application clears the
-  session on this message and when a new document loads in the main frame.
-- `ISession.Stop()` on such a session disposes the browser, so the application
-  doesn't call it.
-- If the handler throws an exception, the page gets an error, and the browser
-  doesn't call the handler again. The handler catches every exception and
-  cancels the request.
