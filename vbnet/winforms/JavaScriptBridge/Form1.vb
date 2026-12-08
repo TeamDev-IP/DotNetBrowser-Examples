@@ -30,25 +30,25 @@ Namespace JavaScriptBridge.WinForms
     ''' <summary>
     '''     This example demonstrates how to use JS-.NET bridge in WinForms applications.
     ''' </summary>
-	Partial Public Class Form1
-		Inherits Form
+    Partial Public Class Form1
+        Inherits Form
 
-		Private ReadOnly browser As IBrowser
-		Private ReadOnly engine As IEngine
+        Private ReadOnly browser As IBrowser
+        Private ReadOnly engine As IEngine
 
-		Public Sub New()
-			InitializeComponent()
-			Dim webView = New BrowserView With {.Dock = DockStyle.Fill}
-			tableLayoutPanel1.Controls.Add(webView, 1, 0)
-			tableLayoutPanel1.SetRowSpan(webView, 2)
+        Public Sub New()
+            InitializeComponent()
+            Dim webView = New BrowserView With {.Dock = DockStyle.Fill}
+            tableLayoutPanel1.Controls.Add(webView, 1, 0)
+            tableLayoutPanel1.SetRowSpan(webView, 2)
 
-			engine = EngineFactory.Create(New EngineOptions.Builder With {.RenderingMode = RenderingMode.HardwareAccelerated} .Build())
-			browser = engine.CreateBrowser()
-			webView.InitializeFrom(browser)
-			AddHandler browser.ConsoleMessageReceived, Sub(sender, args)
-			End Sub
+            engine = EngineFactory.Create(New EngineOptions.Builder With {.RenderingMode = RenderingMode.HardwareAccelerated} .Build())
+            browser = engine.CreateBrowser()
+            webView.InitializeFrom(browser)
+            AddHandler browser.ConsoleMessageReceived, Sub(sender, args)
+            End Sub
 
-			Dim htmlBytes() As Byte = Encoding.UTF8.GetBytes("<html>
+            Dim htmlBytes() As Byte = Encoding.UTF8.GetBytes("<html>
                         <head>
                           <meta charset='UTF-8'>
                           <style>body{padding: 0; margin: 0; width:100%; height: 100%;}
@@ -58,30 +58,41 @@ Namespace JavaScriptBridge.WinForms
                         <body>
                         <div>
                         <textarea id='text' class='fill' autofocus cols='30' rows='20'>Sample text</textarea>
-                        <button id='updateForm' type='button' onClick='updateForm(document.getElementById(""text"").value)'>&lt; Update Form</button> 
+                        <button id='updateForm' type='button' onClick='textBridge.UpdateText(document.getElementById(""text"").value)'>&lt; Update Form</button>
                         </div>
                         </body>
                         </html>")
 
-			browser.Navigation.LoadUrl("data:text/html;base64," + Convert.ToBase64String(htmlBytes)).Wait()
-			Dim window As IJsObject = browser.MainFrame.ExecuteJavaScript(Of IJsObject)("window").Result
+            browser.Navigation.LoadUrl("data:text/html;base64," + Convert.ToBase64String(htmlBytes)).Wait()
+            Dim window As IJsObject = browser.MainFrame.ExecuteJavaScript(Of IJsObject)("window").Result
 
-			window.Properties("updateForm") = CType(AddressOf UpdateForm, Action(Of String))
-			AddHandler Me.FormClosing, AddressOf Form1_FormClosing
-		End Sub
+            window.Properties("textBridge") = New TextBridge(richTextBox1)
+            AddHandler Me.FormClosing, AddressOf Form1_FormClosing
+        End Sub
 
-		Public Sub UpdateForm(ByVal value As String)
-			BeginInvoke(CType(Sub() richTextBox1.Text = value, Action))
-		End Sub
+        Private Sub button1_Click(ByVal sender As Object, ByVal e As EventArgs) Handles button1.Click
+            Dim textElement As IJsObject = browser.MainFrame.ExecuteJavaScript(Of IJsObject)("document.getElementById('text');").Result
+            textElement.Properties("value") = richTextBox1.Text
+        End Sub
 
-		Private Sub button1_Click(ByVal sender As Object, ByVal e As EventArgs) Handles button1.Click
-			Dim textElement As IJsObject = browser.MainFrame.ExecuteJavaScript(Of IJsObject)("document.getElementById('text');").Result
-			textElement.Properties("value") = richTextBox1.Text
-		End Sub
+        Private Sub Form1_FormClosing(ByVal sender As Object, ByVal e As FormClosingEventArgs)
+            engine?.Dispose()
+        End Sub
 
-		Private Sub Form1_FormClosing(ByVal sender As Object, ByVal e As FormClosingEventArgs)
-			engine?.Dispose()
-		End Sub
+    End Class
 
-	End Class
+    ' #docfragment "TextBridge"
+    ' A class that JavaScript calls. It holds the text box, not the form.
+    Public Class TextBridge
+        Private ReadOnly textBox As RichTextBox
+
+        Public Sub New(textBox As RichTextBox)
+            Me.textBox = textBox
+        End Sub
+
+        Public Sub UpdateText(text As String)
+            textBox.BeginInvoke(New Action(Sub() textBox.Text = text))
+        End Sub
+    End Class
+    ' #enddocfragment "TextBridge"
 End Namespace

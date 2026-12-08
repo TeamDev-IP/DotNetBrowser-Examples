@@ -28,65 +28,91 @@ Imports DotNetBrowser.Engine
 Imports DotNetBrowser.Geometry
 Imports DotNetBrowser.Handlers
 Imports DotNetBrowser.Js
+Imports DotNetBrowser.Net
+Imports DotNetBrowser.Net.Handlers
 
 Namespace InjectObjectForScripting
-	''' <summary>
-	'''     This example demonstrates how to use InjectJsHandler for injecting "window.external"
-	'''     object into the web page.
-	''' </summary>
-	Friend Class Program
+    ''' <summary>
+    '''     This example demonstrates how to use InjectJsHandler for injecting "window.external"
+    '''     object into the web page.
+    ''' </summary>
+    Friend Class Program
+        Private Const PageUrl As String = "https://www.example.com/"
 
-		Private Shared Sub InjectObjectForScripting(ByVal p As InjectJsParameters)
-			Dim window As IJsObject = p.Frame.ExecuteJavaScript(Of IJsObject)("window").Result
-			window.Properties("external") = ObjectForScripting.Instance
-		End Sub
+        Public Shared Sub Main()
+            Try
+                Dim builder As New EngineOptions.Builder()
+                ' Serve the page of this example from memory, so that the address
+                ' check in InjectJsHandler passes.
+                builder.Schemes.Add(Scheme.Https,
+                                    New Handler(Of InterceptRequestParameters, InterceptRequestResponse)(
+                                        AddressOf ServePage))
 
-		Public Shared Sub Main(ByVal args() As String)
-			Try
-				Using engine As IEngine = EngineFactory.Create((New EngineOptions.Builder()).Build())
-					Using browser As IBrowser = engine.CreateBrowser()
+                Using engine As IEngine = EngineFactory.Create(builder.Build())
+                    Using browser As IBrowser = engine.CreateBrowser()
 
-						browser.Size = New Size(700, 500)
-						browser.InjectJsHandler = New Handler(Of InjectJsParameters)(AddressOf InjectObjectForScripting)
-					    Dim htmlBytes() As Byte = Encoding.UTF8.GetBytes("<html>
+                        browser.Size = New Size(700, 500)
+
+                        ' #docfragment "InjectObjectForScripting"
+                        ' ObjectForScripting is your class with the methods that the page calls.
+                        browser.InjectJsHandler = New Handler(Of InjectJsParameters)(Sub(args)
+                            ' Inject the object only into the main frame of your own site.
+                            ' The trailing slash makes this match the exact scheme, host, and port.
+                            If Not args.Frame.IsMain OrElse
+                               Not args.Frame.Browser.Url.StartsWith("https://www.example.com/",
+                                                                     StringComparison.Ordinal) Then
+                                Return
+                            End If
+
+                            Dim window As IJsObject = args.Frame.ExecuteJavaScript(Of IJsObject)("window").Result
+                            window.Properties("external") = New ObjectForScripting()
+                        End Sub)
+                        ' #enddocfragment "InjectObjectForScripting"
+
+                        browser.Navigation.LoadUrl(PageUrl).Wait()
+
+                        browser.MainFrame.ExecuteJavaScript(Of IJsObject)("window.SetTitle();").Wait()
+
+                        Console.WriteLine($"{vbTab}Browser title: {browser.Title}")
+                    End Using
+                End Using
+            Catch e As Exception
+                Console.WriteLine(e)
+            End Try
+
+            Console.WriteLine("Press any key to terminate...")
+            Console.ReadKey()
+        End Sub
+
+        Private Shared Function ServePage(p As InterceptRequestParameters) As InterceptRequestResponse
+            If p.UrlRequest.Url <> PageUrl Then
+                Return InterceptRequestResponse.Proceed()
+            End If
+
+            Dim htmlBytes() As Byte = Encoding.UTF8.GetBytes("<html>
                                      <body>
                                         <script type='text/javascript'>
-                                            var SetTitle = function () 
+                                            var SetTitle = function ()
                                             {
                                                  document.title = window.external.GetTitle();
                                             };
                                         </script>
                                      </body>
                                    </html>")
-					    browser.Navigation.LoadUrl("data:text/html;base64," + Convert.ToBase64String(htmlBytes)).Wait()
 
-						browser.MainFrame.ExecuteJavaScript(Of IJsObject)("window.SetTitle();").Wait()
+            Dim options As New UrlRequestJobOptions With {
+                .Headers = New List(Of HttpHeader) From {New HttpHeader("Content-Type", "text/html")}
+            }
+            Dim job As UrlRequestJob = p.Network.CreateUrlRequestJob(p.UrlRequest, options)
+            job.Write(htmlBytes)
+            job.Complete()
+            Return InterceptRequestResponse.Intercept(job)
+        End Function
 
-						Console.WriteLine($"{vbTab}Browser title: {browser.Title}")
-					End Using
-				End Using
-			Catch e As Exception
-				Console.WriteLine(e)
-			End Try
-
-			Console.WriteLine("Press any key to terminate...")
-			Console.ReadKey()
-		End Sub
-
-		Public NotInheritable Class ObjectForScripting
-
-			Public Shared ReadOnly Property Instance() As New ObjectForScripting()
-
-			Shared Sub New()
-			End Sub
-
-			Private Sub New()
-			End Sub
-
-			Public Function GetTitle() As String
-				Return "Document title from .NET"
-			End Function
-
-		End Class
-	End Class
+        Public NotInheritable Class ObjectForScripting
+            Public Function GetTitle() As String
+                Return "Document title from .NET"
+            End Function
+        End Class
+    End Class
 End Namespace

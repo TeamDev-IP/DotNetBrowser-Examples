@@ -22,7 +22,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using System.Text;
 using DotNetBrowser.Browser;
 using DotNetBrowser.Engine;
@@ -50,10 +49,10 @@ namespace JavaScriptBridge.NameConverter
                                         <script type='text/javascript'>
                                             var ShowData = function (a) 
                                             {
-                                                 document.title = a.fullName 
-                                                                + ' ' + a.FullYears + '. ' + a.Walk(a.Children[1])
-                                                                + ' ' + a.Children[1].fullName 
-                                                                + ' ' + a.Children[1].FullYears;
+                                                 document.title = a.fullName
+                                                                + ' ' + a.FullYears + '. ' + a.walk(a.children[1])
+                                                                + ' ' + a.children[1].fullName
+                                                                + ' ' + a.children[1].FullYears;
                                             };
                                         </script>
                                      </body>
@@ -73,9 +72,25 @@ namespace JavaScriptBridge.NameConverter
                                              .ExecuteJavaScript<IJsObject>("window")
                                              .Result;
 
+                    // #docfragment "ConvertJsNameHandler"
+                    // Convert only the members of Person, not of the .NET types
+                    // it holds, such as Dictionary.
                     browser.ConvertJsNameHandler =
-                        new Handler<ConvertJsNameParameters,
-                            ConvertJsNameResponse>(OnConvertJsName);
+                        new Handler<ConvertJsNameParameters, ConvertJsNameResponse>(p =>
+                        {
+                            if (p.MemberInfo.DeclaringType != typeof(Person))
+                            {
+                                return ConvertJsNameResponse.NoConversion;
+                            }
+
+                            if (p.MemberInfo.Name == nameof(Person.Age))
+                            {
+                                return ConvertJsNameResponse.ConvertTo("FullYears");
+                            }
+
+                            return ConvertJsNameResponse.CamelCase;
+                        });
+                    // #enddocfragment "ConvertJsNameHandler"
 
                     value.Invoke("ShowData", person);
 
@@ -85,22 +100,6 @@ namespace JavaScriptBridge.NameConverter
 
             Console.WriteLine("Press any key to terminate...");
             Console.ReadKey();
-        }
-
-        private static ConvertJsNameResponse OnConvertJsName(ConvertJsNameParameters arg)
-        {
-            if (arg.MemberInfo.Name.Equals("FullName"))
-            {
-                return ConvertJsNameResponse.CamelCase;
-            }
-
-            if (arg.MemberInfo.MemberType == MemberTypes.Property
-                && arg.MemberInfo.Name.Equals("Age"))
-            {
-                return ConvertJsNameResponse.ConvertTo("FullYears");
-            }
-
-            return ConvertJsNameResponse.NoConversion;
         }
 
         private class Person
