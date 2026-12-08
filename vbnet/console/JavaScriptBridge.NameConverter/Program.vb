@@ -39,8 +39,8 @@ Friend Class Program
                         browser.MainFrame.ExecuteJavaScript (Of IJsObject)("window").Result
 
                 ' #docfragment "ConvertJsNameHandler"
-                ' The handler is called for the members of every object that
-                ' the page gets, such as the dictionary in Person.Children.
+                ' Convert only the members of Person, not of the .NET types
+                ' it holds, such as Dictionary.
                 browser.ConvertJsNameHandler =
                     New Handler(Of ConvertJsNameParameters, ConvertJsNameResponse)(
                         Function(p)

@@ -73,8 +73,8 @@ namespace JavaScriptBridge.NameConverter
                                              .Result;
 
                     // #docfragment "ConvertJsNameHandler"
-                    // The handler is called for the members of every object that
-                    // the page gets, such as the dictionary in Person.Children.
+                    // Convert only the members of Person, not of the .NET types
+                    // it holds, such as Dictionary.
                     browser.ConvertJsNameHandler =
                         new Handler<ConvertJsNameParameters, ConvertJsNameResponse>(p =>
                         {
