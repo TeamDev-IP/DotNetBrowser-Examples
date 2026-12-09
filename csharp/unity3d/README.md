@@ -47,7 +47,7 @@ More details how to install the license is in the [documentation](https://teamde
 ### How it works
 The main idea consists of four classes located in [the Scripts folder](DotNetBrowser_Unity/Assets/DnbSimple/Scripts/):
 
-1. `BrowserScript` - encapsulates the logic to control the browser lifecycle. It creates `IEngine` and `IBrowser` and disposes of them at the end of the work. Also provides the picture of the loaded web page as an instance of `Bitmap`. To write the DotNetBrowser log to _DotNetBrowser.log_ in the working directory (the project folder in the Editor), turn on the **Logging Enabled** field of the script in the **Inspector** window.
+1. `BrowserScript` - encapsulates the logic to control the browser lifecycle. It creates `IEngine` and `IBrowser` and disposes of them at the end of the work. Also provides the picture of the loaded web page as an instance of `Bitmap`. To write the DotNetBrowser log to _DotNetBrowser.log_ in the working directory (the project folder in the Editor), turn on the **Logging Enabled** field of the script in the **Inspector** window. DotNetBrowser has one log for the whole process: when one script turns logging on, all browsers write to it.
 2. `BrowserViewScript` - this script requires a `BrowserScript` instance to work. Updates texture of geometry primitive with `BrowserScript.Bitmap` pixel data. Does forwarding of input to the browser and focus management. Several `BrowserViewScript` can use the same `BrowserScript` to simultaneously show the same web page from the same browser on their attached primitives with separated input forwarding.
 3. `MouseHelper` - contains logic that is used to redirect mouse input.
 4. `KeyboardHelper` - contains logic that is used to redirect keyboard input.

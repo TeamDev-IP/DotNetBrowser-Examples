@@ -47,6 +47,7 @@ namespace Assets.Scripts
         /// <summary>
         ///     Writes the detailed DotNetBrowser log to the DotNetBrowser.log file in the working directory.
         ///     In the Editor, it's the project folder. Turn it on only to investigate a problem: the log grows quickly.
+        ///     DotNetBrowser has one log for the whole process: when one script turns logging on, all browsers write to it.
         /// </summary>
         public bool LoggingEnabled;
 
