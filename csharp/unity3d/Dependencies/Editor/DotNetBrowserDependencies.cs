@@ -20,26 +20,57 @@
 
 #endregion
 
+using System.Collections.Generic;
 using System.IO;
-using System.Diagnostics;
-using UnityEngine;
+using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
 
+/// <summary>
+///     Restores the DotNetBrowser assemblies when the project is loaded, after a script recompile,
+///     and when the active build target changes.
+/// </summary>
 [InitializeOnLoad]
-public class DotNetBrowserDependencies
+public class DotNetBrowserDependencies : IActiveBuildTargetChanged, IPreprocessBuildWithReport
 {
     private static readonly string AssembliesPath = Path.Combine(Application.dataPath, "Assemblies");
     private static readonly string Version = "4.5.1";
     static DotNetBrowserDependencies()
     {
-        Restore();
+        // The restore refreshes the asset database, which shouldn't happen while the Editor is still
+        // loading the project.
+        EditorApplication.delayCall += Restore;
+    }
+
+    public int callbackOrder => 0;
+
+    public void OnActiveBuildTargetChanged(BuildTarget previousTarget, BuildTarget newTarget) => Restore();
+
+    // Stops a build that would ship without the Chromium binaries for its platform, or with old ones.
+    public void OnPreprocessBuild(BuildReport report)
+    {
+        if (DependencyResolver.IsRestoring)
+        {
+            throw new BuildFailedException("The DotNetBrowser assemblies are being restored. "
+                                           + "Wait until the restore finishes.");
+        }
+
+        List<string> missing = new DependencyResolver(Version, AssembliesPath)
+            .MissingChromium(report.summary.platform);
+        if (missing.Any())
+        {
+            throw new BuildFailedException("The Chromium binaries for this build target are missing or outdated: "
+                                           + string.Join(", ", missing) + ". To download them, use the "
+                                           + "\"DotNetBrowser → Restore DotNetBrowser Dependencies\" menu item, "
+                                           + "and build again when the download finishes.");
+        }
     }
 
     private static void Restore()
     {
-        DependencyResolver dependencyResolver = new DependencyResolver();
-        Directory.CreateDirectory(AssembliesPath);
-        dependencyResolver.Restore(Version, AssembliesPath);
+        new DependencyResolver(Version, AssembliesPath).Restore();
     }
 
     [MenuItem("DotNetBrowser/Restore DotNetBrowser Dependencies", false, 1)]

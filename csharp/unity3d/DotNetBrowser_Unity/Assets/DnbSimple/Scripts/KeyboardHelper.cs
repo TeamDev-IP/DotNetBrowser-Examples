@@ -802,7 +802,6 @@ namespace Assets.Scripts
                 return;
             }
 
-            Debug.Log($"Event.current. keyCode : {e.keyCode}, type : {e.rawType}, char : {e.character};");
             switch (e.rawType)
             {
                 case EventType.KeyDown:

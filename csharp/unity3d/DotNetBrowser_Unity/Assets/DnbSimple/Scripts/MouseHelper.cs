@@ -9,7 +9,9 @@ namespace Assets.Scripts
     internal class MouseHelper
     {
         private readonly IMouse mouse;
+        // Indexed by the MouseButton value.
         private readonly bool[] pressStatus = {false, false, false, false, false};
+        private Point lastPoint;
 
         public float ScrollSpeed = 1000.0f;
 
@@ -79,13 +81,15 @@ namespace Assets.Scripts
             MouseEvent(Input.GetMouseButtonDown, OnMousePressed);
         }
 
-        public void MouseDrag()
-        {
-            MouseEvent(Input.GetMouseButton, OnMouseDragged);
-        }
-
         public void MouseUp()
         {
+            // The button can be released outside the object. The browser still needs
+            // the release, or it keeps the button pressed.
+            if (Point == null && GetMousePoint() == null)
+            {
+                Point = lastPoint;
+            }
+
             MouseEvent(Input.GetMouseButtonUp, OnMouseReleased);
         }
 
@@ -94,14 +98,26 @@ namespace Assets.Scripts
             Point point3D = GetMousePoint();
             Point p = Point ?? point3D;
 
-            if (p != null)
+            if (p == null)
             {
-                MouseMovedEventArgs args = new MouseMovedEventArgs
-                {
-                    Location = p
-                };
-                mouse.Moved.Raise(args);
+                return;
             }
+
+            lastPoint = p;
+            // While a button is held, the browser needs drag events, not move events,
+            // to select text and move scrollbars.
+            int pressed = Array.IndexOf(pressStatus, true);
+            if (pressed >= 0)
+            {
+                OnMouseDragged(p, (MouseButton) pressed);
+                return;
+            }
+
+            MouseMovedEventArgs args = new MouseMovedEventArgs
+            {
+                Location = p
+            };
+            mouse.Moved.Raise(args);
         }
 
         private Point GetMousePoint()
@@ -127,6 +143,7 @@ namespace Assets.Scripts
 
             if (p != null)
             {
+                lastPoint = p;
                 if (mouseButtonUsed(0)) mouseAction(p, MouseButton.Left);
                 if (mouseButtonUsed(1)) mouseAction(p, MouseButton.Right);
                 if (mouseButtonUsed(2)) mouseAction(p, MouseButton.Middle);
