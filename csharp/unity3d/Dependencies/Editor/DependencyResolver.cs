@@ -87,6 +87,7 @@ internal class DependencyResolver
     {
         if (isRestoring)
         {
+            Log("The DotNetBrowser assemblies are already being restored.");
             return;
         }
 
@@ -117,7 +118,6 @@ internal class DependencyResolver
 
         Log("Downloading " + string.Join(" and ", parts) + ".");
 
-        isRestoring = true;
         int progressId = Progress.Start(ProgressTitle);
         CancellationTokenSource cancellation = new CancellationTokenSource();
         Progress.RegisterCancelCallback(progressId, () =>
@@ -125,6 +125,7 @@ internal class DependencyResolver
             cancellation.Cancel();
             return true;
         });
+        isRestoring = true;
         // A script reload would stop the download, so reloads wait until it finishes.
         EditorApplication.LockReloadAssemblies();
         try
@@ -237,8 +238,11 @@ internal class DependencyResolver
 
         try
         {
+            // Compares the first three parts, so "4.6" and "4.6.0" both match the 4.6.0.x assemblies.
             Version current = AssemblyName.GetAssemblyName(path).Version;
-            return current.ToString(3) == version.Split('-')[0];
+            Version pinned = new Version(version.Split('-')[0]);
+            return current.Major == pinned.Major && current.Minor == pinned.Minor
+                   && current.Build == Math.Max(pinned.Build, 0);
         }
         catch (Exception)
         {
@@ -382,9 +386,15 @@ internal class DependencyResolver
 
             string destination = Path.Combine(targetLocation, assembly);
             string tempFile = destination + ".tmp";
-            entry.ExtractToFile(tempFile, true);
-            File.Copy(tempFile, destination, true);
-            File.Delete(tempFile);
+            try
+            {
+                entry.ExtractToFile(tempFile, true);
+                File.Copy(tempFile, destination, true);
+            }
+            finally
+            {
+                File.Delete(tempFile);
+            }
         }
     }
 
