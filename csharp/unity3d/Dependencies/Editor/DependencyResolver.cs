@@ -238,7 +238,8 @@ internal class DependencyResolver
 
         try
         {
-            // Compares the first three parts, so "4.6" and "4.6.0" both match the 4.6.0.x assemblies.
+            // Compares the first three parts with the 4.6.0.x assembly version. A two-part "4.6" matches
+            // installed assemblies too, but nuget.org serves the package only under the full "4.6.0".
             Version current = AssemblyName.GetAssemblyName(path).Version;
             Version pinned = new Version(version.Split('-')[0]);
             return current.Major == pinned.Major && current.Minor == pinned.Minor
