@@ -49,6 +49,7 @@ internal class DependencyResolver
     private const string ChromiumPackagePrefix = "DotNetBrowser.Chromium.";
     private const string RetryHint =
         "To try again, use the \"DotNetBrowser → Restore DotNetBrowser Dependencies\" menu item.";
+    private const string CanceledKey = "DotNetBrowserDependencies.RestoreCanceled";
 
     private static readonly string[] MainAssemblies =
     {
@@ -78,6 +79,16 @@ internal class DependencyResolver
     ///     Indicates whether a restore is in progress.
     /// </summary>
     public static bool IsRestoring => isRestoring;
+
+    /// <summary>
+    ///     Indicates whether the user canceled the last restore. The value lives until the Editor closes,
+    ///     so it outlasts the script reload that follows a canceled restore.
+    /// </summary>
+    public static bool WasCanceled
+    {
+        get => SessionState.GetBool(CanceledKey, false);
+        set => SessionState.SetBool(CanceledKey, value);
+    }
 
     /// <summary>
     ///     Downloads the missing or outdated assemblies in the background. The Editor shows the progress
@@ -137,6 +148,7 @@ internal class DependencyResolver
         // Mono reports a canceled request as a WebException, not as an OperationCanceledException.
         catch (Exception) when (cancellation.IsCancellationRequested)
         {
+            WasCanceled = true;
             Progress.Finish(progressId, Progress.Status.Canceled);
             Debug.LogWarning("Restoring the DotNetBrowser assemblies was canceled. " + RetryHint);
         }

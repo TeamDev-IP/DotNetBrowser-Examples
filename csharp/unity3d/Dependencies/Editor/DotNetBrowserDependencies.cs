@@ -41,12 +41,16 @@ public class DotNetBrowserDependencies : IActiveBuildTargetChanged, IPreprocessB
     {
         // The restore refreshes the asset database, which shouldn't happen while the Editor is still
         // loading the project.
-        EditorApplication.delayCall += Restore;
+        EditorApplication.delayCall += RestoreAfterReload;
     }
 
     public int callbackOrder => 0;
 
-    public void OnActiveBuildTargetChanged(BuildTarget previousTarget, BuildTarget newTarget) => Restore();
+    public void OnActiveBuildTargetChanged(BuildTarget previousTarget, BuildTarget newTarget)
+    {
+        DependencyResolver.WasCanceled = false;
+        Restore();
+    }
 
     // Stops a build that would ship without the Chromium binaries for its platform, or with old ones.
     public void OnPreprocessBuild(BuildReport report)
@@ -68,6 +72,16 @@ public class DotNetBrowserDependencies : IActiveBuildTargetChanged, IPreprocessB
         }
     }
 
+    // A canceled restore can leave new assemblies in the project, and importing them reloads scripts.
+    // So after a cancel, script reloads don't start a download until the Editor is opened again.
+    private static void RestoreAfterReload()
+    {
+        if (!DependencyResolver.WasCanceled)
+        {
+            Restore();
+        }
+    }
+
     private static void Restore()
     {
         new DependencyResolver(Version, AssembliesPath).Restore();
@@ -76,6 +90,7 @@ public class DotNetBrowserDependencies : IActiveBuildTargetChanged, IPreprocessB
     [MenuItem("DotNetBrowser/Restore DotNetBrowser Dependencies", false, 1)]
     public static void RestoreDependencies()
     {
+        DependencyResolver.WasCanceled = false;
         Restore();
     }
 }
