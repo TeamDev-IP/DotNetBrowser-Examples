@@ -43,10 +43,17 @@
       <!-- Force MSBuild to consider this project buildable -->
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
-
-    <!-- Take everything from React build and embed it -->
-    <EmbeddedResource Include="../reactexample/dist/**/*" />
   </ItemGroup>
+
+  <!-- Embed the React build output. The files are collected in a target
+       because the dist folder only appears when the front end is built,
+       after the project's static items are evaluated. -->
+  <Target Name="EmbedFrontend" AfterTargets="ResolveProjectReferences" BeforeTargets="PrepareResources">
+    <ItemGroup>
+      <FrontendFile Include="../reactexample/dist/**/*" />
+      <EmbeddedResource Include="@(FrontendFile)" Link="%(FrontendFile.RecursiveDir)%(FrontendFile.Filename)%(FrontendFile.Extension)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <Folder Include="Rpc\" />

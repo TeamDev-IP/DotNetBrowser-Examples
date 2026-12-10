@@ -24,6 +24,9 @@ using System;
 using System.Threading.Tasks;
 using DotNetBrowser.Browser;
 using DotNetBrowser.Engine;
+using DotNetBrowser.Handlers;
+using DotNetBrowser.Permissions;
+using DotNetBrowser.Permissions.Handlers;
 using Microsoft.Extensions.Logging;
 
 namespace ReactExample.Desktop;
@@ -77,6 +80,18 @@ public class EngineService : IEngineService
                 { schemeHandler.Scheme, schemeHandler }
             }
         }.Build();
-        return EngineFactory.Create(engineOptions);
+        IEngine engine = EngineFactory.Create(engineOptions);
+
+        // The page is loaded from the custom scheme and calls the gRPC server
+        // on localhost. Chromium asks for a permission before such a request
+        // and denies it by default. Grant it only to the embedded UI, so that
+        // other pages cannot reach local services.
+        engine.Profiles.Default.Permissions.RequestPermissionHandler =
+            new Handler<RequestPermissionParameters, RequestPermissionResponse>(p =>
+                p.Type == PermissionType.LoopbackNetwork
+                && p.Url.StartsWith(ResourceRequestHandler.Domain, StringComparison.Ordinal)
+                    ? RequestPermissionResponse.Grant()
+                    : RequestPermissionResponse.Deny());
+        return engine;
     }
 }
