@@ -31,7 +31,7 @@ You must have a license key to make everything work. [Get the evaluation key](ht
 
 You can edit the [dotnetbrowser.license](./../../dotnetbrowser.license) file with any text editor and put your license key there.
 
-As an alternative, you can specify the license directly [in the `EngineService` code](./ReactExample.Desktop/EngineService.cs#L74):
+As an alternative, you can specify the license directly [in the `EngineService` code](./ReactExample.Desktop/EngineService.cs#L77):
 
 ```csharp
   EngineOptions engineOptions = new EngineOptions.Builder
