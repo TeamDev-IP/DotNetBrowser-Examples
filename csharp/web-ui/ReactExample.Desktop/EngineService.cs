@@ -84,10 +84,12 @@ public class EngineService : IEngineService
 
         // The page is loaded from the custom scheme and calls the gRPC server
         // on localhost. Chromium asks for a permission before such a request
-        // and denies it by default.
+        // and denies it by default. Grant it only to the embedded UI, so that
+        // other pages cannot reach local services.
         engine.Profiles.Default.Permissions.RequestPermissionHandler =
             new Handler<RequestPermissionParameters, RequestPermissionResponse>(p =>
                 p.Type == PermissionType.LoopbackNetwork
+                && p.Url.StartsWith(ResourceRequestHandler.Domain, StringComparison.Ordinal)
                     ? RequestPermissionResponse.Grant()
                     : RequestPermissionResponse.Deny());
         return engine;
