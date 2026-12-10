@@ -45,6 +45,13 @@ namespace Assets.Scripts
         public uint Height = 768;
 
         /// <summary>
+        ///     Writes the detailed DotNetBrowser log to the DotNetBrowser.log file in the working directory.
+        ///     In the Editor, it's the project folder. Turn it on only to investigate a problem: the log grows quickly.
+        ///     DotNetBrowser has one log for the whole process: when one script turns logging on, all browsers write to it.
+        /// </summary>
+        public bool LoggingEnabled;
+
+        /// <summary>
         ///     Gets the latest bitmap data of browser web page.
         /// </summary>
         public Bitmap Bitmap { get; private set; }
@@ -76,7 +83,10 @@ namespace Assets.Scripts
 
         protected virtual void CreateBrowser()
         {
-            SetupLogging();
+            if (LoggingEnabled)
+            {
+                SetupLogging();
+            }
 
             EngineOptions engineOptions = new EngineOptions.Builder
             {
@@ -111,8 +121,7 @@ namespace Assets.Scripts
         {
             LoggerProvider.Instance.Level = SourceLevels.All;
             LoggerProvider.Instance.FileLoggingEnabled = true;
-            string logFile = $"DotNetBrowser-{Guid.NewGuid()}.log";
-            LoggerProvider.Instance.OutputFile = Path.GetFullPath(logFile);
+            LoggerProvider.Instance.OutputFile = Path.GetFullPath("DotNetBrowser.log");
         }
 
         protected virtual void Start()

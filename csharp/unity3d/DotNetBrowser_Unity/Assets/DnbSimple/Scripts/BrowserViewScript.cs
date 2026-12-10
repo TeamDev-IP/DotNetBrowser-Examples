@@ -122,9 +122,10 @@ namespace Assets.Scripts
             Focus();
         }
 
-        private void OnMouseDrag() => mouseHelper?.MouseDrag();
         private void OnMouseEnter() => isMouseOver = true;
         private void OnMouseExit() => isMouseOver = false;
+        // Unity calls this every frame while the pointer is over the collider, also with a button held,
+        // so MouseHelper gets the drag positions here.
         private void OnMouseOver() => mouseHelper?.MouseMoved();
         private void OnMouseUp() => mouseHelper?.MouseUp();
 
