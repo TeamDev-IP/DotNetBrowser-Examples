@@ -36,7 +36,7 @@ using UnityEngine;
 public class DotNetBrowserDependencies : IActiveBuildTargetChanged, IPreprocessBuildWithReport
 {
     private static readonly string AssembliesPath = Path.Combine(Application.dataPath, "Assemblies");
-    private static readonly string Version = "4.6.0";
+    private static readonly string Version = "4.6.1";
     static DotNetBrowserDependencies()
     {
         // The restore refreshes the asset database, which shouldn't happen while the Editor is still
