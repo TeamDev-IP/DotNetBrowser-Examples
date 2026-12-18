@@ -62,6 +62,7 @@ To build every solution for one language in a single pass, use the [`build.cake`
 * Access local storage of the web page: [C#](csharp/console/WebStorage), [VB.NET](vbnet/console/WebStorage/Program.vb)
 * Update the zoom level on the web page: [C#](csharp/console/Zoom/Program.cs), [VB.NET](vbnet/console/Zoom/Program.vb)
 * Print web page to PDF: [C#](csharp/console/Printing.WebPageToPdf/Program.cs), [VB.NET](vbnet/console/Printing.WebPageToPdf/Program.vb)
+* Use the browser without UI to read data, take a screenshot, and print to PDF (cross-platform, uses SkiaSharp): [C#](csharp/console/BrowserWithoutUi/Program.cs), [VB.NET](vbnet/console/BrowserWithoutUi/Program.vb)
 * Download a PDF file by its URL: [C#](csharp/console/DownloadPdf/Program.cs), [VB.NET](vbnet/console/DownloadPdf/Program.vb)
 
 #### DOM 
