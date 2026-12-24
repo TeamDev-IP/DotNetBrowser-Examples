@@ -40,7 +40,7 @@
     "react-router-dom": "7.18.7",
     "tailwind-merge": "3.7.3",
     "tailwindcss-animate": "1.0.7",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "zod": "4.6.7"
   },
   "devDependencies": {
